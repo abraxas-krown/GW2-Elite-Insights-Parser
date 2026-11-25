@@ -55,6 +55,7 @@ public class ProgramSettings
     public bool HtmlCompressJson { get; set; } = false;
     // JSON
     public bool RawTimelineArrays { get; set; } = true;
+    public bool RawCombatReplayDecorations { get; set; } = false;
     public bool CompressRaw { get; set; } = false;
     public string CompressRawFormat { get; set; } = "gzip";
     public bool IndentJSON { get; set; } = false;
@@ -106,6 +107,7 @@ public class ProgramSettings
         HtmlExternalScriptsCdn = settings.HtmlExternalScriptsCdn;
         HtmlCompressJson = settings.HtmlCompressJson;
         RawTimelineArrays = settings.RawTimelineArrays;
+        RawCombatReplayDecorations = settings.RawCombatReplayDecorations;
         CompressRaw = settings.CompressRaw;
         CompressRawFormat = settings.CompressRawFormat;
         IndentJSON = settings.IndentJSON;
