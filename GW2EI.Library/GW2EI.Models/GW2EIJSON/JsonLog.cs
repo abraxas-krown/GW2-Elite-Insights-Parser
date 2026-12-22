@@ -10,6 +10,8 @@ namespace GW2EIJSON;
     IncludeFields = true, WriteIndented = false, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
     Converters = [
         typeof(Tuple2ToExceptionConverterFactory),
+        typeof(PositiveZeroDoubleConverter),
+        typeof(PositiveZeroFloatConverter),
     ]
 )]
 [JsonSerializable(typeof(JsonLog))]

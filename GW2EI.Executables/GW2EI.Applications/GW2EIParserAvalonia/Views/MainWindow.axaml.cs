@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -10,6 +11,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GW2EIEvtcParser.ParserHelpers;
+using GW2EIParserAvalonia.Navigation;
 using GW2EIParserAvalonia.Services;
 using GW2EIParserAvalonia.ViewModels;
 using GW2EIParserCommons.Properties;
@@ -25,6 +27,7 @@ internal sealed partial class MainWindow : Window, IDisposable
     public MainWindow()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, MainWindow_KeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
         Closing += (sender, e) => Settings.Default.Save();
     }
 
@@ -35,24 +38,98 @@ internal sealed partial class MainWindow : Window, IDisposable
         UpdateFileWatcher();
     }
 
-    private async void AddFilesButton_Click(object? sender, RoutedEventArgs e)
-    {
-        FilePicker();
-    }
 
-    private async void SettingsButton_Click(object? sender, RoutedEventArgs e)
+    private async void MainWindow_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Handled && (e.Key is Key.Left or Key.Right or Key.Up or Key.Down))
+        {
+            return;
+        }
+
         if (DataContext is not MainWindowViewModel viewModel)
         {
             return;
         }
 
+        if (LogFilesGrid.IsKeyboardFocusWithin && KeyboardShortcuts.HandleLogGridKeyDown(e, viewModel, _trace, ActivateCurrentCellCommand))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        e.Handled = await KeyboardShortcuts.HandleMainWindowKeyDownAsync(e, viewModel, _trace, FilePickerAsync, PopulateFromDirectoryAsync, CheckUpdatesAsync, SendAllToDiscordAsync, OpenSettingsWindow);
+    }
+
+
+    private bool ActivateCurrentCellCommand()
+    {
+        var cell = TableViewCellNavigation.GetFocusedCell(LogFilesGrid);
+        if (LogFilesGrid.SelectedItem is not LogFileViewModel log || cell?.Column is not TableViewColumn column)
+        {
+            return false;
+        }
+
+        switch (column.Name)
+        {
+            case "RemoveAction":
+                var removedRowIndex = LogFilesGrid.Items.IndexOf(log);
+                log.RemoveCommand.Execute(null);
+
+                if (removedRowIndex >= 0)
+                {
+                    TableViewCellNavigation.FocusCellAfterRemoval(LogFilesGrid, removedRowIndex, column);
+                }
+
+                return true;
+            case "ParseCancelAction":
+                log.ActionCommand.Execute(null);
+                return true;
+            case "ReParseAction":
+                log.ReParseCommand.Execute(null);
+                return true;
+            case "TracesAction":
+                log.OpenTracesCommand();
+                return true;
+            case "InspectAction":
+                log.InspectLogCommand();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private async void AddFilesButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await FilePickerAsync();
+    }
+
+    private async void SettingsButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await OpenSettingsWindow();
+    }
+
+    private async Task OpenSettingsWindow()
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+        viewModel.SettingsEnabled = false;
         var window = new SettingsWindow(viewModel.SettingsViewModel, _trace);
         window.Show();
-        window.Closed += (sender, e) => UpdateFileWatcher();
+        window.Closed += (sender, e) =>
+        {
+            UpdateFileWatcher();
+            viewModel.SettingsEnabled = true;
+        };
     }
 
     private async void PopulateButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await PopulateFromDirectoryAsync();
+    }
+
+    private async Task PopulateFromDirectoryAsync()
     {
         if (DataContext is not MainWindowViewModel viewModel)
         {
@@ -205,17 +282,17 @@ internal sealed partial class MainWindow : Window, IDisposable
 
     private async void LogFilesGrid_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        var row = (e.Source as Visual)?.FindAncestorOfType<DataGridRow>();
-        var header = (e.Source as Visual)?.FindAncestorOfType<DataGridColumnHeader>();
+        var row = (e.Source as Visual)?.FindAncestorOfType<TableViewRow>();
+        var header = (e.Source as Visual)?.FindAncestorOfType<TableViewColumnHeader>();
         if (header != null || row != null)
         {
             return;
         }
 
-        FilePicker();
+        await FilePickerAsync();
     }
 
-    public async void FilePicker()
+    public async Task FilePickerAsync()
     {
         if (DataContext is not MainWindowViewModel viewModel)
         {
@@ -247,6 +324,11 @@ internal sealed partial class MainWindow : Window, IDisposable
     }
 
     private async void CheckUpdatesButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await CheckUpdatesAsync();
+    }
+
+    private async Task CheckUpdatesAsync()
     {
         if (DataContext is not MainWindowViewModel viewModel)
         {
@@ -298,6 +380,11 @@ internal sealed partial class MainWindow : Window, IDisposable
     }
 
     private async void SendAllToDiscordButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await SendAllToDiscordAsync();
+    }
+
+    private async Task SendAllToDiscordAsync()
     {
         if (DataContext is not MainWindowViewModel viewModel)
         {

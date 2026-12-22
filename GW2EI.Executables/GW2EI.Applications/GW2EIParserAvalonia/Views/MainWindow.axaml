@@ -4,10 +4,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModels="using:GW2EIParserAvalonia.ViewModels"
+    xmlns:navigation="using:GW2EIParserAvalonia.Navigation"
     x:Class="GW2EIParserAvalonia.Views.MainWindow"
     x:DataType="viewModels:MainWindowViewModel"
     mc:Ignorable="d"
-    Width="1100"
+    Width="1200"
     Height="700"
     MinWidth="900"
     MinHeight="500"
@@ -61,7 +62,13 @@
                 MinWidth="110"
                 Padding="16,9"
                 HorizontalContentAlignment="Center"
-                VerticalContentAlignment="Center" />
+                VerticalContentAlignment="Center">
+                <ToolTip.Tip>
+                    <TextBlock>
+                        [Ctrl] + [Shift] + [F] - Open file picker
+                    </TextBlock>
+                </ToolTip.Tip>
+            </Button>
 
             <Button
                 Content="Populate from directory"
@@ -69,7 +76,13 @@
                 MinWidth="165"
                 Padding="16,9"
                 HorizontalContentAlignment="Center"
-                VerticalContentAlignment="Center" />
+                VerticalContentAlignment="Center">
+                <ToolTip.Tip>
+                    <TextBlock>
+                        [Ctrl] + [Shift] + [O] - Open directory to select
+                    </TextBlock>
+                </ToolTip.Tip>
+            </Button>
 
             <TextBlock
                 Text="Time (hours):"
@@ -84,7 +97,7 @@
                 Width="150"
                 FormatString="0"
                 HorizontalContentAlignment="Right"
-                VerticalContentAlignment="Center" 
+                VerticalContentAlignment="Center"
                 ToolTip.Tip="Files older than this many hours will be ignored. Set to 0 for no limit." />
 
         </StackPanel>
@@ -97,149 +110,239 @@
             Background="Transparent"
             Padding="1">
 
-            <DataGrid
+            <TableView
+                x:Name="LogFilesGrid"
+                navigation:TableViewCellNavigation.IsEnabled="True"
                 ItemsSource="{Binding LogFiles}"
-                AutoGenerateColumns="False"
-                IsReadOnly="True"
+                SelectedItem="{Binding SelectedLogFile, Mode=TwoWay}"
+                SelectionMode="Single"
                 CanUserResizeColumns="True"
-                GridLinesVisibility="Horizontal"
-                RowHeight="40"
-                HeadersVisibility="Column"
+                KeyboardNavigation.TabNavigation="Continue"
                 DoubleTapped="LogFilesGrid_DoubleTapped"
-                Background="Transparent">
-                
+                Background="Transparent"
+                Classes="horizontal-grid rows-40">
 
-                <DataGrid.Columns>
+                <TableView.Columns>
 
                     <!-- Remove row -->
-                    <DataGridTemplateColumn
+                    <TableViewColumn
+                        Name="RemoveAction"
                         Header=""
-                        Width="33">
+                        Width="44"
+                        HorizontalContentAlignment="Stretch">
 
-                        <DataGridTemplateColumn.CellTemplate>
+                        <TableViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
                                     Content="X"
                                     Command="{Binding RemoveCommand}"
+                                    MinHeight="30"
+                                    MinWidth="30"
+                                    Width="30"
+                                    Height="30"
                                     Margin="3"
+                                    Padding="6,2"
                                     HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
                                     IsEnabled="{Binding RemoveEnabled}"
                                     HorizontalContentAlignment="Center"
-                                    VerticalContentAlignment="Center"
-                                    ToolTip.Tip="Remove file from the list" />
+                                    VerticalContentAlignment="Center">
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            Remove file from the list:
+                                            <LineBreak />
+                                            [Ctrl] + [Del] - Remove selected
+                                            <LineBreak />
+                                            [Ctrl] + [Z] - Undo last remove
+                                            <LineBreak />
+                                            While this cell is focused:
+                                            <LineBreak />
+                                            [Enter] - Activate button
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                </Button>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
+                        </TableViewColumn.CellTemplate>
 
-                    </DataGridTemplateColumn>
+                    </TableViewColumn>
 
                     <!-- Input file -->
-                    <DataGridTextColumn
+                    <TableViewColumn
                         Header="Input File"
                         Binding="{Binding InputFilePath}"
                         Width="6*" />
 
                     <!-- Status -->
-                    <DataGridTextColumn
+                    <TableViewColumn
                         Header="Status"
                         Binding="{Binding LogStatus}"
                         Width="3*" />
 
                     <!-- Existing action -->
-                    <DataGridTemplateColumn
+                    <TableViewColumn
+                        Name="ParseCancelAction"
                         Header="Action"
-                        Width="110">
+                        Width="125"
+                        HorizontalContentAlignment="Stretch">
 
-                        <DataGridTemplateColumn.CellTemplate>
+                        <TableViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
                                     Content="{Binding ButtonText}"
                                     Command="{Binding ActionCommand}"
                                     Margin="3"
+                                    MinHeight="30"
+                                    Padding="6,2"
                                     HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
                                     HorizontalContentAlignment="Center"
-                                    VerticalContentAlignment="Center" />
+                                    VerticalContentAlignment="Center">
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            While the table row is focused:
+                                            <LineBreak />
+                                            [Ctrl] + [P] - Parse / Re-Parse
+                                            <LineBreak />
+                                            [Ctrl] + [K] - Cancel
+                                            <LineBreak />
+                                            [Ctrl] + [O] - Open
+                                            <LineBreak />
+                                            While this cell is focused:
+                                            <LineBreak />
+                                            [Enter] - Activate current button
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                </Button>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
+                        </TableViewColumn.CellTemplate>
 
-                    </DataGridTemplateColumn>
-
+                    </TableViewColumn>
 
                     <!-- Re-parse -->
-                    <DataGridTemplateColumn
+                    <TableViewColumn
+                        Name="ReParseAction"
                         Header="Re-Parse"
-                        Width="110">
+                        Width="125"
+                        HorizontalContentAlignment="Stretch">
 
-                        <DataGridTemplateColumn.CellTemplate>
+                        <TableViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
                                     Content="{Binding ReParseText}"
                                     Command="{Binding ReParseCommand}"
                                     Margin="3"
+                                    MinHeight="30"
+                                    Padding="6,2"
                                     HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
                                     IsEnabled="{Binding ReParseEnabled}"
                                     HorizontalContentAlignment="Center"
-                                    VerticalContentAlignment="Center" />
+                                    VerticalContentAlignment="Center">
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            While the table row is focused:
+                                            <LineBreak />
+                                            [Ctrl] + [P] - Parse / Re-Parse
+                                            <LineBreak />
+                                            While this cell is focused:
+                                            <LineBreak />
+                                            [Enter] - Activate button
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                </Button>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
+                        </TableViewColumn.CellTemplate>
 
-                    </DataGridTemplateColumn>
-
+                    </TableViewColumn>
 
                     <!-- Open traces -->
-                    <DataGridTemplateColumn
+                    <TableViewColumn
+                        Name="TracesAction"
                         Header="Traces"
-                        Width="100"
+                        Width="110"
+                        HorizontalContentAlignment="Stretch"
                         IsVisible="{Binding LogTracesVisible}">
 
-                        <DataGridTemplateColumn.CellTemplate>
+                        <TableViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
                                     Content="Open"
                                     Command="{Binding OpenTracesCommand}"
                                     Margin="3"
+                                    MinHeight="30"
+                                    Padding="6,2"
                                     HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
                                     IsEnabled="{Binding LogTracesEnabled}"
                                     HorizontalContentAlignment="Center"
-                                    VerticalContentAlignment="Center" />
+                                    VerticalContentAlignment="Center">
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            While the table row is focused:
+                                            <LineBreak />
+                                            [Ctrl] + [T] - Open traces
+                                            <LineBreak />
+                                            While this cell is focused:
+                                            <LineBreak />
+                                            [Enter] - Activate button
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                </Button>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
+                        </TableViewColumn.CellTemplate>
 
-                    </DataGridTemplateColumn>
+                    </TableViewColumn>
 
                     <!-- Elapsed -->
-                    <DataGridTextColumn
+                    <TableViewColumn
                         Header="Elapsed"
                         Binding="{Binding Elapsed, StringFormat='\{0:#;-#;\}'}"
                         Width="100" />
 
                     <!-- Inspect -->
-
-                    <DataGridTemplateColumn
+                    <TableViewColumn
+                        Name="InspectAction"
                         Header="Inspect"
-                        Width="100">
+                        Width="110"
+                        HorizontalContentAlignment="Stretch">
 
-                        <DataGridTemplateColumn.CellTemplate>
+                        <TableViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Button
                                     Content="Inspect"
                                     Command="{Binding InspectLogCommand}"
                                     Margin="3"
+                                    MinHeight="30"
+                                    Padding="6,2"
                                     HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Center"
                                     HorizontalContentAlignment="Center"
-                                    VerticalContentAlignment="Center" />
+                                    VerticalContentAlignment="Center">
+                                    <ToolTip.Tip>
+                                        <TextBlock>
+                                            While the table row is focused:
+                                            <LineBreak />
+                                            [Ctrl] + [I] - Inspect
+                                            <LineBreak />
+                                            While this cell is focused:
+                                            <LineBreak />
+                                            [Enter] - Activate button
+                                        </TextBlock>
+                                    </ToolTip.Tip>
+                                </Button>
                             </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
+                        </TableViewColumn.CellTemplate>
 
-                    </DataGridTemplateColumn>
+                    </TableViewColumn>
 
-                </DataGrid.Columns>
+                </TableView.Columns>
 
-            </DataGrid>
+            </TableView>
 
         </Border>
         <Grid
-           Grid.Row="3"
-           ColumnDefinitions="*,Auto">
+            Grid.Row="3"
+            ColumnDefinitions="*,Auto">
 
             <StackPanel Spacing="3">
                 <TextBlock
@@ -268,7 +371,13 @@
                     Padding="16,9"
                     IsEnabled="{Binding SettingsEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            [Ctrl] + [Shift] + [S] - Open Settings window
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
                 <Button
                     Content="Check EI Updates"
@@ -277,7 +386,13 @@
                     Padding="16,9"
                     IsEnabled="{Binding CheckUpdatesEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            [Ctrl] + [Shift] + [U] - Check for EI updates
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
                 <Button
                     Content="Send all to Discord"
@@ -286,8 +401,15 @@
                     Padding="16,9"
                     IsEnabled="{Binding DiscordBatchEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center"
-                    ToolTip.Tip="Send currently parsed logs with dps.report links to the Discord webhook in a batch" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            Send currently parsed logs with dps.report links to the Discord webhook in a batch
+                            <LineBreak />
+                            [Ctrl] + [Shift] + [D] - Send
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
             </StackPanel>
 
@@ -304,7 +426,15 @@
                     Padding="16,9"
                     IsEnabled="{Binding ClearAllEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            [Ctrl] + [Shift] + [Del] - Clear all logs
+                            <LineBreak />
+                            [Ctrl] + [Z] - Undo last clear
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
                 <Button
                     Content="Clear Uncompleted"
@@ -313,7 +443,15 @@
                     Padding="16,9"
                     IsEnabled="{Binding ClearUncompletedEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            [Ctrl] + [Shift] + [End] - Clear all uncompleted logs
+                            <LineBreak />
+                            [Ctrl] + [Z] - Undo last clear
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
                 <Button
                     Content="Cancel All"
@@ -322,7 +460,13 @@
                     Padding="16,9"
                     IsEnabled="{Binding CancelAllEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            [Ctrl] + [Shift] + [K] - Cancel all currently parsing logs
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
                 <Button
                     Content="Parse All"
@@ -331,7 +475,13 @@
                     Padding="16,9"
                     IsEnabled="{Binding ParseEnabled}"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center" />
+                    VerticalContentAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock>
+                            [Ctrl] + [Shift] + [P] - Parse all logs
+                        </TextBlock>
+                    </ToolTip.Tip>
+                </Button>
 
             </StackPanel>
 

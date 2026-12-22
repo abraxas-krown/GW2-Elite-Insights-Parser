@@ -26,6 +26,7 @@ public class SkillAnimation
     public bool IsValidLoop => LoopStartIndex >= 0 && LoopStartIndex <= LoopEndIndex;
     public bool IsValid => Steps.Count > 0 && (!HasLoop || IsValidLoop);
 
+    private bool IgnoreForReturnControl = false;
     internal SkillAnimation(SkillInfoEvent skillInfo)
     {
         SkillInfo = skillInfo;
@@ -46,6 +47,10 @@ public class SkillAnimation
     internal void AddStep(CombatItem evtcItem)
     {
         var step = new SkillStep(evtcItem, this);
+        if (step.HasMaybeDistanceBasedMovement)
+        {
+            IgnoreForReturnControl = true;
+        }
         if (step.IsLoopStart)
         {
             LoopStartIndex = _steps.Count;
@@ -227,6 +232,10 @@ public class SkillAnimation
 
     public int? ComputeControlReturn(TimeScale.Scaling? scaling = null, bool minLoop = false)
     {
+        if (IgnoreForReturnControl)
+        {
+            return null;
+        }
         return ComputeTriggerTime(timing => timing.IsControlReturn, false, scaling, minLoop) ?? ComputeFullStepDuration(scaling, minLoop);
     }
 

@@ -12,13 +12,13 @@ namespace GW2EIBuilders.JsonModels;
 /// </summary>
 internal static class JsonCombatReplayDecorationBuilder
 {
-    public static void AddDecorations(JsonCombatReplayMetaData jsonCR, ParsedEvtcLog log, RawFormatSettings settings,
+    public static void AddDecorations(JsonCombatReplayMetaData jsonCR, ParsedEvtcLog log, JSONBuilderSettings settings,
         IReadOnlyList<SingleActorCombatReplayDescription> actors,
         IReadOnlyList<CombatReplayRenderingDescription> decorationRendering,
-        IReadOnlyList<CombatReplayMetadataDescription> decorationMetadata)
+        IReadOnlyList<CombatReplayMetadataDescription> decorationMetadata, IReadOnlyDictionary<ulong, string> colorMap)
     {
         var decorations = new List<JsonCombatReplayDecoration>(decorationRendering.Count);
-        var usedSignatures = new HashSet<string>();
+        var usedSignatures = new HashSet<ulong>();
         var referencedIDs = new HashSet<long>();
         foreach (CombatReplayRenderingDescription rendering in decorationRendering)
         {
@@ -47,7 +47,7 @@ internal static class JsonCombatReplayDecorationBuilder
         {
             if (description is DecorationMetadataDescription decorationDescription && usedSignatures.Remove(decorationDescription.Signature))
             {
-                metadata.Add(BuildMetadata(decorationDescription));
+                metadata.Add(BuildMetadata(decorationDescription, colorMap));
             }
         }
         jsonCR.DecorationMetadata = metadata;
@@ -70,7 +70,7 @@ internal static class JsonCombatReplayDecorationBuilder
     /// <summary>
     /// The actors, decorations are attached to, that the JSON does not list as players or targets
     /// </summary>
-    private static List<JsonCombatReplayActor> BuildActors(ParsedEvtcLog log, RawFormatSettings settings,
+    private static List<JsonCombatReplayActor> BuildActors(ParsedEvtcLog log, JSONBuilderSettings settings,
         IReadOnlyList<SingleActorCombatReplayDescription> actors, HashSet<long> referencedIDs)
     {
         var listedIDs = new HashSet<long>(log.Friendlies.Select(x => (long)x.UniqueID));
@@ -252,7 +252,7 @@ internal static class JsonCombatReplayDecorationBuilder
         return connector;
     }
 
-    private static JsonCombatReplayDecorationMetadata BuildMetadata(DecorationMetadataDescription description)
+    private static JsonCombatReplayDecorationMetadata BuildMetadata(DecorationMetadataDescription description, IReadOnlyDictionary<ulong, string> colorMap)
     {
         var metadata = new JsonCombatReplayDecorationMetadata()
         {
@@ -262,11 +262,11 @@ internal static class JsonCombatReplayDecorationBuilder
         switch (description)
         {
             case FormDecorationMetadataDescription form:
-                metadata.Color = form.Color;
+                metadata.Color = colorMap[form.Color];
                 break;
             case TextDecorationMetadataDescription text:
-                metadata.Color = text.Color;
-                metadata.BackgroundColor = text.BackgroundColor;
+                metadata.Color = colorMap[text.Color];
+                metadata.BackgroundColor = text.BackgroundColor.HasValue ? colorMap[text.BackgroundColor.Value] : null;
                 break;
         }
         switch (description)
@@ -292,14 +292,14 @@ internal static class JsonCombatReplayDecorationBuilder
             case OverheadProgressBarDecorationMetadataDescription overheadProgressBar:
                 metadata.Width = overheadProgressBar.Width;
                 metadata.Height = overheadProgressBar.Height;
-                metadata.SecondaryColor = overheadProgressBar.SecondaryColor;
+                metadata.SecondaryColor = colorMap[overheadProgressBar.SecondaryColor];
                 metadata.PixelWidth = overheadProgressBar.PixelWidth;
                 metadata.PixelHeight = overheadProgressBar.PixelHeight;
                 break;
             case ProgressBarDecorationMetadataDescription progressBar:
                 metadata.Width = progressBar.Width;
                 metadata.Height = progressBar.Height;
-                metadata.SecondaryColor = progressBar.SecondaryColor;
+                metadata.SecondaryColor = colorMap[progressBar.SecondaryColor];
                 break;
             case RectangleDecorationMetadataDescription rectangle:
                 metadata.Width = rectangle.Width;

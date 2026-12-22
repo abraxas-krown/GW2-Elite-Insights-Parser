@@ -14,7 +14,7 @@ public class JsonCombatReplayDecorationMetadata
     /// <summary>
     /// Identifies the metadata
     /// </summary>
-    public string? Signature;
+    public ulong Signature;
 
     /// <summary>
     /// Shapes and texts: colour, as a CSS colour (e.g. "rgba(255, 0, 0, 0.5)")
