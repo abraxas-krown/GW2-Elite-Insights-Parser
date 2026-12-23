@@ -19,7 +19,7 @@ public class JsonCombatReplayDecoration
     /// <summary>
     /// <see cref="JsonCombatReplayDecorationMetadata.Signature"/> of the decoration's metadata
     /// </summary>
-    public string? MetadataSignature;
+    public ulong MetadataSignature;
     /// <summary>
     /// Time at which the decoration appears, in ms
     /// </summary>

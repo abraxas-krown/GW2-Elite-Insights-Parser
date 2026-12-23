@@ -15,6 +15,8 @@ namespace GW2EIBuilders;
     IncludeFields = true, WriteIndented = false, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
     Converters = [
         typeof(GW2EIJSON.Tuple2ToExceptionConverterFactory),
+        typeof(GW2EIJSON.PositiveZeroDoubleConverter),
+        typeof(GW2EIJSON.PositiveZeroFloatConverter),
     ]
 )]
 [JsonSerializable(typeof(LogDataDto))]
@@ -60,7 +62,7 @@ public class HTMLBuilder
         return Convert.ToBase64String(mso.ToArray());
     }
 
-    public HTMLBuilder(ParsedEvtcLog log, HTMLSettings settings, HTMLAssets assets, Version parserVersion, UploadResults uploadResults)
+    public HTMLBuilder(ParsedEvtcLog log, HTMLBuilderSettings settings, HTMLAssets assets, Version parserVersion, UploadResults uploadResults)
     {
         if (settings == null)
         {
@@ -173,6 +175,7 @@ public class HTMLBuilder
 
         // Compression stuff
         html.Replace("<!--${CompressionUtils}-->", _compressJson ? Properties.Resources.compressionUtils : "");
+        html.Replace("//<!--${doCompression}-->", _compressJson ? "const doCompression = true;" : "const doCompression = false;");
 
         _log.UpdateProgressWithCancellationCheck("HTML: building CSS");
         html.Replace("<!--${Css}-->", BuildCss(externalPath, cdnPath));

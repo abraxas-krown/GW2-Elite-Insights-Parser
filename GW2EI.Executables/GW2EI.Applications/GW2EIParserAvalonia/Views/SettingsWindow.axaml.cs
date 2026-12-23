@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using GW2EIBuilders;
+using GW2EIParserAvalonia.Navigation;
 using GW2EIParserAvalonia.Services;
 using GW2EIParserAvalonia.ViewModels;
 using GW2EIParserCommons;
@@ -21,6 +24,7 @@ internal partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, SettingsWindow_KeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
         Closing += (sender, e) =>
         {
             Settings.Default.Save();
@@ -42,6 +46,11 @@ internal partial class SettingsWindow : Window
     }
 
     private async void LoadSettingsButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await LoadSettings();
+    }
+
+    private async Task LoadSettings()
     {
         if (DataContext is not SettingsViewModel viewModel)
         {
@@ -68,7 +77,13 @@ internal partial class SettingsWindow : Window
             _trace.Add($"UI: Settings loaded from {files[0].Path.LocalPath}");
         }
     }
+
     private async void SaveSettingsButton_Click(object? sender, RoutedEventArgs e)
+    {
+        await SaveSettings();
+    }
+
+    private async Task SaveSettings()
     {
         if (DataContext is not SettingsViewModel)
         {
@@ -96,9 +111,18 @@ internal partial class SettingsWindow : Window
             await using Stream stream = await file.OpenWriteAsync();
             await using var writer = new StreamWriter(stream);
             byte[] settings = new UTF8Encoding(true).GetBytes(dump);
-            stream.Write(settings, 0, settings.Length);
+            await stream.WriteAsync(settings);
             _trace.Add($"UI: Settings saved to {file.Path.LocalPath}");
         }
+    }
+
+    private async void SettingsWindow_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel viewModel)
+        {
+            return;
+        }
+        e.Handled = await KeyboardShortcuts.HandleSettingsWindowKeyDown(e, viewModel, _trace, LoadSettings, SaveSettings);
     }
 
     private async void ViewModel_AutoAddFolderRequested(object? sender, EventArgs e)
@@ -208,7 +232,7 @@ internal partial class SettingsWindow : Window
 
     private async void CreateJSONSchemaButton_Click(object sender, RoutedEventArgs e)
     {
-        RawFormatBuilder.CreateJSONSchema(ProgramHelper.JSONSchemaLocation);
+        JSONBuilder.CreateJSONSchema(ProgramHelper.JSONSchemaLocation);
         var messageWindow = new MessageWindow("JSON Schema has been created", _trace);
         await messageWindow.ShowDialog(this);
     }

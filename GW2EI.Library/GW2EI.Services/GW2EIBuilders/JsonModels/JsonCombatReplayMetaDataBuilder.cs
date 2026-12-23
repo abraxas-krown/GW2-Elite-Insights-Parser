@@ -6,10 +6,11 @@ namespace GW2EIBuilders.JsonModels;
 
 internal static class JsonCombatReplayMetaDataBuilder
 {
-    public static JsonCombatReplayMetaData BuildJsonCombatReplayMetaData(ParsedEvtcLog log, RawFormatSettings settings)
+    public static JsonCombatReplayMetaData BuildJsonCombatReplayMetaData(ParsedEvtcLog log, JSONBuilderSettings settings)
     {
         CombatReplayMap map = log.LogData.Logic.GetCombatReplayMap(log);
-        var (actors, decorationRendering, decorationMetadata) = log.GetCombatReplayDescriptions([], [], []);
+        var colorMap = new Dictionary<ulong, string>();
+        var (actors, decorationRendering, decorationMetadata) = log.GetCombatReplayDescriptions([], [], colorMap);
         var mapDecorations = decorationRendering.OfType<ArenaDecorationRenderingDescription>().ToList();
         var maps = new List<JsonCombatReplayMetaData.CombatReplayMap>(mapDecorations.Count);
         var jsonCR = new JsonCombatReplayMetaData()
@@ -34,9 +35,9 @@ internal static class JsonCombatReplayMetaDataBuilder
             }
         }
         //
-        if (settings.RawFormatCombatReplayDecorations)
+        if (settings.CombatReplayDecorations)
         {
-            JsonCombatReplayDecorationBuilder.AddDecorations(jsonCR, log, settings, actors, decorationRendering, decorationMetadata);
+            JsonCombatReplayDecorationBuilder.AddDecorations(jsonCR, log, settings, actors, decorationRendering, decorationMetadata, colorMap);
         }
         return jsonCR;
     }
